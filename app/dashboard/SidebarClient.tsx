@@ -521,14 +521,14 @@ export default function SidebarClient({
         {/* User Footer */}
         <div
           className={`border-t border-slate-200/80 bg-slate-50/70 shrink-0 ${
-            compact ? "p-2 space-y-2" : "p-3 space-y-2"
+            compact ? "p-2 space-y-1.5" : "px-3 py-2.5"
           }`}
         >
           {compact ? (
             <>
               <div
-                title={`${displayName}${roleLabel ? ` · ${roleLabel}` : ""}`}
-                className="h-10 w-10 mx-auto rounded-full overflow-hidden border border-slate-200 shadow-sm flex items-center justify-center bg-gradient-to-br from-indigo-500 to-purple-600 text-white text-xs font-bold"
+                title={`${displayName}${user.email && user.name ? ` (${user.email})` : ""}${roleLabel ? ` · ${roleLabel}` : ""}`}
+                className="h-9 w-9 mx-auto rounded-full overflow-hidden border border-slate-200 shadow-sm flex items-center justify-center bg-gradient-to-br from-indigo-500 to-purple-600 text-white text-xs font-bold"
               >
                 {user.avatarUrl ? (
                   <img
@@ -546,54 +546,52 @@ export default function SidebarClient({
                   type="submit"
                   title="Déconnexion"
                   aria-label="Déconnexion"
-                  className="h-9 w-9 mx-auto flex items-center justify-center rounded-lg text-red-600 hover:bg-red-50 transition"
+                  className="h-8 w-8 mx-auto flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
                 >
-                  <LogOut size={17} />
+                  <LogOut size={16} />
                 </button>
               </form>
             </>
           ) : (
-            <>
-              <div className="flex items-center gap-2.5 px-1">
-                <div className="h-9 w-9 rounded-full overflow-hidden border border-slate-200 shadow-sm flex items-center justify-center bg-gradient-to-br from-indigo-500 to-purple-600 text-white text-xs font-bold shrink-0">
-                  {user.avatarUrl ? (
-                    <img
-                      src={user.avatarUrl}
-                      alt={displayName}
-                      className="h-full w-full object-cover"
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
-                    initials
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-slate-900 truncate">
-                    {displayName}
-                  </p>
-                  {user.email && user.name && (
-                    <p className="text-[11px] text-slate-500 truncate">
-                      {user.email}
-                    </p>
-                  )}
-                  {roleLabel && (
-                    <span className="inline-block mt-0.5 text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-1.5 py-px rounded">
-                      {roleLabel}
-                    </span>
-                  )}
-                </div>
+            <div className="flex items-center gap-2.5">
+              <div
+                title={user.email || displayName}
+                className="h-8 w-8 rounded-full overflow-hidden border border-slate-200 shadow-sm flex items-center justify-center bg-gradient-to-br from-indigo-500 to-purple-600 text-white text-xs font-bold shrink-0"
+              >
+                {user.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={displayName}
+                    className="h-full w-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  initials
+                )}
               </div>
 
-              <form action={signOut}>
+              <div className="min-w-0 flex-1" title={user.email || undefined}>
+                <p className="text-xs font-bold text-slate-900 truncate leading-tight">
+                  {displayName}
+                </p>
+                {roleLabel && (
+                  <p className="text-[11px] font-medium text-indigo-600 truncate leading-tight mt-0.5">
+                    {roleLabel}
+                  </p>
+                )}
+              </div>
+
+              <form action={signOut} className="shrink-0">
                 <button
                   type="submit"
-                  className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-red-600 bg-white border border-slate-200 hover:bg-red-50 hover:border-red-200 transition"
+                  title="Déconnexion"
+                  aria-label="Déconnexion"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
                 >
-                  <LogOut size={14} />
-                  <span>Déconnexion</span>
+                  <LogOut size={16} />
                 </button>
               </form>
-            </>
+            </div>
           )}
         </div>
       </div>
