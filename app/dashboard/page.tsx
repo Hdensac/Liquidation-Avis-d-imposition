@@ -40,7 +40,7 @@ export default async function DashboardPortalPage() {
     { count: tfuPendingCount },
     { count: tpsPendingCount }
   ] = await Promise.all([
-    supabase.from("liquidations").select("*", { count: "exact", head: true }).eq("statut", "EN_ATTENTE"),
+    supabase.from("liquidations").select("*", { count: "exact", head: true }).eq("status", "EN_ATTENTE"),
     supabase.from("tps_liquidations").select("*", { count: "exact", head: true }).eq("status", "EN_ATTENTE"),
   ]);
 

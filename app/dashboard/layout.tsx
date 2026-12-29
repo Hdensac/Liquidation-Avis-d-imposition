@@ -1,5 +1,5 @@
 import { createClient } from "@/utils/supabase/server";
-import HeaderClient from "./HeaderClient";
+import SidebarClient from "./SidebarClient";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -16,11 +16,25 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect("/login");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
+  const [
+    { data: profile },
+    { count: tfuPendingCount },
+    { count: tpsPendingCount },
+  ] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("role, fullname")
+      .eq("id", user.id)
+      .single(),
+    supabase
+      .from("liquidations")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "EN_ATTENTE"),
+    supabase
+      .from("tps_liquidations")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "EN_ATTENTE"),
+  ]);
 
   if (!profile?.role) {
     redirect("/unauthorized");
@@ -28,15 +42,22 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const userData = {
     email: user.email,
-    name: user.user_metadata?.full_name || user.user_metadata?.name,
+    name:
+      profile?.fullname ||
+      user.user_metadata?.full_name ||
+      user.user_metadata?.fullname ||
+      user.user_metadata?.name,
     avatarUrl: user.user_metadata?.avatar_url,
     role: profile?.role || null,
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-slate-100 to-slate-200 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 overflow-x-hidden">
-      <HeaderClient user={userData} />
-      <main className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-10 min-w-0">{children}</main>
-    </div>
+    <SidebarClient
+      user={userData}
+      tfuPendingCount={tfuPendingCount || 0}
+      tpsPendingCount={tpsPendingCount || 0}
+    >
+      {children}
+    </SidebarClient>
   );
 }
