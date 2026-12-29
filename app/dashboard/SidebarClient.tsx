@@ -118,6 +118,7 @@ export default function SidebarClient({
   const [tfuOpen, setTfuOpen] = useState(true);
   const [tpsOpen, setTpsOpen] = useState(true);
 
+  const isHomePortal = pathname === "/dashboard";
   const isTfuRoute =
     pathname.startsWith("/dashboard/tfu") ||
     pathname.startsWith("/dashboard/new") ||
@@ -579,6 +580,38 @@ export default function SidebarClient({
             </div>
           )}
         </div>
+      </div>
+    );
+  }
+
+  if (isHomePortal) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-slate-100 to-slate-200 overflow-x-hidden">
+        <header className="no-print bg-white/90 backdrop-blur-sm border-b border-slate-200 sticky top-0 z-40">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <Link href="/dashboard" className="flex items-center gap-2.5 group">
+              <img
+                src="/logo.png"
+                alt="Logo CIPE-ALLADA"
+                className="h-9 w-9 rounded-xl object-cover shadow-sm ring-2 ring-indigo-500/20 group-hover:scale-105 transition-transform shrink-0"
+                referrerPolicy="no-referrer"
+              />
+              <span className="text-sm sm:text-base font-bold text-slate-800 group-hover:text-indigo-600 transition-colors">
+                CIPE-ALLADA
+              </span>
+            </Link>
+
+            <UserNav
+              name={user.name}
+              email={user.email}
+              avatarUrl={user.avatarUrl}
+            />
+          </div>
+        </header>
+
+        <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 min-w-0">
+          {children}
+        </main>
       </div>
     );
   }
