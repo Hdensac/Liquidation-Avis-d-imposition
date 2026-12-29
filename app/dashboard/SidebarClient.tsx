@@ -4,7 +4,6 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard,
   FilePlus,
   Clock,
   History,
@@ -409,24 +408,10 @@ export default function SidebarClient({
         {/* Scrollable Navigation */}
         <nav
           aria-label="Navigation principale"
-          className={`flex-1 overflow-y-auto py-4 space-y-5 ${
+          className={`flex-1 overflow-y-auto py-3 space-y-4 ${
             compact ? "px-2" : "px-3"
           }`}
         >
-          {/* Portal Link */}
-          <div>
-            {renderNavLink(
-              {
-                href: "/dashboard",
-                label: "Portail",
-                icon: LayoutDashboard,
-                accent: "slate",
-                match: (p) => p === "/dashboard",
-              },
-              compact
-            )}
-          </div>
-
           {/* Module TFU */}
           <div className="space-y-1">
             {compact ? (
