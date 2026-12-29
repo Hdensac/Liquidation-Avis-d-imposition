@@ -18,6 +18,7 @@ import {
   PanelLeftOpen,
   LogOut,
   Building2,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import { signOut } from "@/actions/authActions";
@@ -95,6 +96,7 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const STORAGE_KEY = "cipe-sidebar-collapsed";
+const ANNOUNCEMENT_KEY = "cipe-nav-announcement-v1";
 
 function getInitials(name?: string, email?: string) {
   const source = (name || email || "").trim();
@@ -117,6 +119,7 @@ export default function SidebarClient({
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [tfuOpen, setTfuOpen] = useState(true);
   const [tpsOpen, setTpsOpen] = useState(true);
+  const [showAnnouncement, setShowAnnouncement] = useState(false);
 
   const isHomePortal = pathname === "/dashboard";
   const isTfuRoute =
@@ -130,17 +133,29 @@ export default function SidebarClient({
   const isContribuablesRoute = pathname.startsWith("/dashboard/contribuables");
   const isAdminRoute = pathname.startsWith("/dashboard/admin");
 
-  // Restore desktop collapsed preference
+  // Restore desktop collapsed preference & announcement state
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved === "true") {
         setIsCollapsed(true);
       }
+      if (window.localStorage.getItem(ANNOUNCEMENT_KEY) !== "dismissed") {
+        setShowAnnouncement(true);
+      }
     } catch {
       // Ignore storage access errors
     }
   }, []);
+
+  function dismissAnnouncement() {
+    setShowAnnouncement(false);
+    try {
+      window.localStorage.setItem(ANNOUNCEMENT_KEY, "dismissed");
+    } catch {
+      // Ignore storage access errors
+    }
+  }
 
   // Auto-open the active module group on navigation
   useEffect(() => {
@@ -688,7 +703,39 @@ export default function SidebarClient({
 
       {/* Main Content */}
       <main className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div className="max-w-[1440px] mx-auto w-full min-w-0">{children}</div>
+        <div className="max-w-[1440px] mx-auto w-full min-w-0">
+          {showAnnouncement && (
+            <div
+              role="status"
+              className="no-print mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/90 px-4 py-3 text-xs sm:text-sm text-indigo-950 shadow-sm"
+            >
+              <div className="flex items-start sm:items-center gap-2.5">
+                <span className="p-1.5 rounded-lg bg-indigo-600 text-white shrink-0 mt-0.5 sm:mt-0">
+                  <Sparkles size={15} />
+                </span>
+                <p className="leading-snug">
+                  <span className="font-bold">Nouvelle navigation :</span>{" "}
+                  retrouvez désormais les modules{" "}
+                  <span className="font-semibold">TFU</span>,{" "}
+                  <span className="font-semibold">TPS</span>,{" "}
+                  <span className="font-semibold">Contribuables</span> et{" "}
+                  <span className="font-semibold">Administration</span> dans le
+                  menu latéral à gauche (rétractable sur ordinateur). Cliquez sur{" "}
+                  <span className="font-semibold">CIPE-ALLADA</span> pour
+                  revenir au portail.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={dismissAnnouncement}
+                className="self-end sm:self-center shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition"
+              >
+                J&apos;ai compris
+              </button>
+            </div>
+          )}
+          {children}
+        </div>
       </main>
     </div>
   );
