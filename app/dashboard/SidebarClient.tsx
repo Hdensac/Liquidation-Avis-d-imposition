@@ -717,9 +717,8 @@ export default function SidebarClient({
                   <span className="font-bold">Nouvelle navigation :</span>{" "}
                   retrouvez désormais les modules{" "}
                   <span className="font-semibold">TFU</span>,{" "}
-                  <span className="font-semibold">TPS</span>,{" "}
-                  <span className="font-semibold">Contribuables</span> et{" "}
-                  <span className="font-semibold">Administration</span> dans le
+                  <span className="font-semibold">TPS</span> et {" "}
+                  <span className="font-semibold">Contribuables</span> dans le
                   menu latéral à gauche (rétractable sur ordinateur). Cliquez sur{" "}
                   <span className="font-semibold">CIPE-ALLADA</span> pour
                   revenir au portail.
