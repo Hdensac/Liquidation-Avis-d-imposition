@@ -18,7 +18,7 @@ export default function ModalCloseRole({ commune }: { commune: string }) {
   const handleClose = async () => {
     try {
       const result = await closeActiveRole(commune);
-      const newRole = result?.numero_role ?? "?";
+      const newRole = result?.nouveau_numero_role ?? result?.numero_role ?? "?";
       toast.success(`Rôle clôturé. Nouveau rôle actif : #${newRole}`);
       setOpen(false);
       // Refresh role header data

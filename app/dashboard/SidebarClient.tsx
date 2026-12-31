@@ -19,6 +19,7 @@ import {
   LogOut,
   Building2,
   Sparkles,
+  AlertTriangle,
   type LucideIcon,
 } from "lucide-react";
 import { signOut } from "@/actions/authActions";
@@ -35,6 +36,9 @@ interface SidebarClientProps {
   user: SidebarUser;
   tfuPendingCount: number;
   tpsPendingCount: number;
+  tfuOldActiveRolesCount?: number;
+  tpsOldActiveRolesCount?: number;
+  currentYear?: number;
   children: React.ReactNode;
 }
 
@@ -112,6 +116,9 @@ export default function SidebarClient({
   user,
   tfuPendingCount,
   tpsPendingCount,
+  tfuOldActiveRolesCount = 0,
+  tpsOldActiveRolesCount = 0,
+  currentYear = new Date().getFullYear(),
   children,
 }: SidebarClientProps) {
   const pathname = usePathname() || "/dashboard";
@@ -120,6 +127,9 @@ export default function SidebarClient({
   const [tfuOpen, setTfuOpen] = useState(true);
   const [tpsOpen, setTpsOpen] = useState(true);
   const [showAnnouncement, setShowAnnouncement] = useState(false);
+  const [hideOldRolesBanner, setHideOldRolesBanner] = useState(false);
+
+  const totalOldActiveRoles = tfuOldActiveRolesCount + tpsOldActiveRolesCount;
 
   const isHomePortal = pathname === "/dashboard";
   const isTfuRoute =
@@ -704,6 +714,51 @@ export default function SidebarClient({
       {/* Main Content */}
       <main className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div className="max-w-[1440px] mx-auto w-full min-w-0">
+          {totalOldActiveRoles > 0 && !hideOldRolesBanner && (
+            <div
+              role="alert"
+              className="no-print mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-950 shadow-sm"
+            >
+              <div className="flex items-start sm:items-center gap-2.5">
+                <span className="p-1.5 rounded-lg bg-amber-500 text-white shrink-0 mt-0.5 sm:mt-0">
+                  <AlertTriangle size={15} />
+                </span>
+                <p className="leading-snug">
+                  <span className="font-bold">
+                    {totalOldActiveRoles} rôle{totalOldActiveRoles > 1 ? "s" : ""} d&apos;exercice antérieur encore actif{totalOldActiveRoles > 1 ? "s" : ""} :
+                  </span>{" "}
+                  les paiements continuent d&apos;y être enregistrés normalement tant que vous n&apos;avez pas clôturé l&apos;exercice pour passer à {currentYear}.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 self-end sm:self-center shrink-0 flex-wrap">
+                {tfuOldActiveRolesCount > 0 && (
+                  <Link
+                    href="/dashboard/tfu/roles"
+                    className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition"
+                  >
+                    Rôles TFU ({tfuOldActiveRolesCount})
+                  </Link>
+                )}
+                {tpsOldActiveRolesCount > 0 && (
+                  <Link
+                    href="/dashboard/tps/roles"
+                    className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition"
+                  >
+                    Rôles TPS ({tpsOldActiveRolesCount})
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setHideOldRolesBanner(true)}
+                  className="p-1.5 rounded-lg text-amber-800 hover:bg-amber-200/70 transition"
+                  title="Masquer temporairement"
+                  aria-label="Masquer la notification"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
+          )}
           {showAnnouncement && (
             <div
               role="status"

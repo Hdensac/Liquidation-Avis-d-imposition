@@ -422,11 +422,17 @@ export async function getRoleCouvertureDataTps(roleId: string): Promise<RoleCouv
   };
 }
 
-export async function cloturerRoleTps(commune: string) {
+export async function cloturerRoleTps(
+  commune: string,
+  roleId?: string,
+  cloturerExercice = false
+) {
   const supabase = await createClient();
 
   const { data, error } = await supabase.rpc("cloturer_role_tps", {
     p_commune: commune.toUpperCase(),
+    p_role_id: roleId ?? null,
+    p_cloturer_exercice: cloturerExercice,
   });
 
   if (error) {
@@ -436,7 +442,10 @@ export async function cloturerRoleTps(commune: string) {
 
   await logAction("CLOTURE_ROLE_TPS", {
     commune: commune,
-    nouveau_numero_role: data?.nouveau_numero_role,
+    role_id: roleId ?? data?.role_cloture_id ?? null,
+    annee: data?.annee ?? null,
+    exercice_cloture: Boolean(data?.exercice_cloture),
+    nouveau_numero_role: data?.nouveau_numero_role ?? null,
   });
 
   revalidateTag("admin-stats");

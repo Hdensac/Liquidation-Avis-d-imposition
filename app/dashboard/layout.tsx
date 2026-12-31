@@ -16,10 +16,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect("/login");
   }
 
+  const currentYear = new Date().getFullYear();
+
   const [
     { data: profile },
     { count: tfuPendingCount },
     { count: tpsPendingCount },
+    { count: tfuOldActiveRolesCount },
+    { count: tpsOldActiveRolesCount },
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -34,6 +38,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
       .from("tps_liquidations")
       .select("*", { count: "exact", head: true })
       .eq("status", "EN_ATTENTE"),
+    supabase
+      .from("roles")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "ACTIF")
+      .lt("annee", currentYear),
+    supabase
+      .from("tps_roles")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "ACTIF")
+      .lt("annee", currentYear),
   ]);
 
   if (!profile?.role) {
@@ -56,6 +70,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
       user={userData}
       tfuPendingCount={tfuPendingCount || 0}
       tpsPendingCount={tpsPendingCount || 0}
+      tfuOldActiveRolesCount={tfuOldActiveRolesCount || 0}
+      tpsOldActiveRolesCount={tpsOldActiveRolesCount || 0}
+      currentYear={currentYear}
     >
       {children}
     </SidebarClient>

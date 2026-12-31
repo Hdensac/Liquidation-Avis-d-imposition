@@ -19,9 +19,11 @@ type RoleTps = {
 };
 
 export default function TpsRolesTable() {
+  const currentYear = new Date().getFullYear();
   const [roles, setRoles] = useState<RoleTps[]>([]);
   const [loading, setLoading] = useState(false);
-  const [confirmCommune, setConfirmCommune] = useState<string | null>(null);
+  const [confirmRole, setConfirmRole] = useState<RoleTps | null>(null);
+  const [cloturerExercice, setCloturerExercice] = useState(true);
   const [isClosing, setIsClosing] = useState(false);
 
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
@@ -60,14 +62,22 @@ export default function TpsRolesTable() {
   }, []);
 
   const handleCloture = async () => {
-    if (!confirmCommune) return;
+    if (!confirmRole) return;
+    const isPreviousYear = confirmRole.annee < currentYear;
+    const shouldCloseYear = isPreviousYear ? cloturerExercice : false;
     setIsClosing(true);
     try {
-      const result = await cloturerRoleTps(confirmCommune);
-      toast.success(
-        `Rôle TPS de ${confirmCommune} clôturé. Nouveau rôle actif : N°${result.nouveau_numero_role}`
-      );
-      setConfirmCommune(null);
+      const result = await cloturerRoleTps(confirmRole.commune, confirmRole.id, shouldCloseYear);
+      if (result?.exercice_cloture) {
+        toast.success(
+          `Rôle TPS #${confirmRole.numero_role} de ${confirmRole.commune} (${confirmRole.annee}) clôturé. Le prochain paiement ouvrira automatiquement un rôle ${currentYear}.`
+        );
+      } else {
+        toast.success(
+          `Rôle TPS de ${confirmRole.commune} (${confirmRole.annee}) clôturé. Nouveau rôle actif : N°${result.nouveau_numero_role} (${confirmRole.annee})`
+        );
+      }
+      setConfirmRole(null);
       loadData();
     } catch (e: any) {
       console.error(e);
@@ -76,6 +86,8 @@ export default function TpsRolesTable() {
       setIsClosing(false);
     }
   };
+
+  const oldActiveRoles = roles.filter((r) => r.status === "ACTIF" && r.annee < currentYear);
 
   const handleDownloadReport = async (role: RoleTps) => {
     setDownloadingId(role.id);
@@ -135,6 +147,18 @@ export default function TpsRolesTable() {
     <div className="space-y-4">
       <ToastContainer toasts={toasts} />
 
+      {oldActiveRoles.length > 0 && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 flex items-start gap-3">
+          <AlertTriangle size={18} className="text-amber-600 shrink-0 mt-0.5" />
+          <p className="leading-snug">
+            <strong>
+              {oldActiveRoles.length} rôle{oldActiveRoles.length > 1 ? "s" : ""} TPS d&apos;exercice antérieur encore actif{oldActiveRoles.length > 1 ? "s" : ""} :
+            </strong>{" "}
+            les validations de paiement continuent d&apos;alimenter {oldActiveRoles.length > 1 ? "ces rôles" : "ce rôle"} tant que vous ne {oldActiveRoles.length > 1 ? "les clôturez" : "le clôturez"} pas pour basculer vers {currentYear}.
+          </p>
+        </div>
+      )}
+
       {/* VUE MOBILE (Cartes) */}
       <div className="md:hidden space-y-3">
         {roles.map((role) => (
@@ -169,7 +193,10 @@ export default function TpsRolesTable() {
             <div className="flex items-center gap-2 flex-wrap justify-end pt-2 border-t border-slate-100">
               {role.status === "ACTIF" && (
                 <button
-                  onClick={() => setConfirmCommune(role.commune)}
+                  onClick={() => {
+                    setConfirmRole(role);
+                    setCloturerExercice(role.annee < currentYear);
+                  }}
                   className="inline-flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold py-1.5 px-2.5 rounded-lg shadow-sm transition"
                 >
                   <Lock className="w-3.5 h-3.5" />
@@ -273,7 +300,10 @@ export default function TpsRolesTable() {
                       <div className="flex items-center justify-center gap-2" ref={openDropdownId === role.id ? dropdownRef : null}>
                         {role.status === "ACTIF" && (
                           <button
-                            onClick={() => setConfirmCommune(role.commune)}
+                            onClick={() => {
+                              setConfirmRole(role);
+                              setCloturerExercice(role.annee < currentYear);
+                            }}
                             className="text-xs px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-900/30 dark:hover:bg-red-900/50 dark:text-red-400 font-medium transition inline-flex items-center gap-1"
                             title="Clôturer ce rôle actif"
                           >
@@ -346,22 +376,55 @@ export default function TpsRolesTable() {
       </div>
 
       {/* MODAL: CONFIRMATION DE CLOTURE */}
-      {confirmCommune && (
+      {confirmRole && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
             <h3 className="text-lg font-bold text-red-700 flex items-center gap-2">
               <AlertTriangle className="w-5 h-5" />
-              Clôturer le rôle TPS de {confirmCommune}
+              Clôturer le rôle TPS #{confirmRole.numero_role} ({confirmRole.annee})
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              La clôture du rôle actif de <strong>{confirmCommune}</strong> est{" "}
-              <strong className="text-red-600">irréversible</strong>. Un nouveau rôle sera automatiquement
-              créé avec un numéro incrémenté. Les numéros d'articles du prochain rôle reprendront à 1.
+              La clôture du rôle actif de <strong>{confirmRole.commune}</strong> ({confirmRole.annee}) est{" "}
+              <strong className="text-red-600">irréversible</strong>.
+              {confirmRole.annee >= currentYear &&
+                " Un nouveau rôle sera automatiquement créé avec un numéro incrémenté. Les numéros d'articles du prochain rôle reprendront à 1."}
             </p>
+            {confirmRole.annee < currentYear && (
+              <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-slate-800">
+                <p className="font-semibold text-amber-900">
+                  Que faire après la clôture de ce rôle {confirmRole.annee} ?
+                </p>
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="tps-close-mode"
+                    checked={cloturerExercice}
+                    onChange={() => setCloturerExercice(true)}
+                    className="mt-0.5 accent-indigo-600"
+                  />
+                  <span>
+                    <strong>Clôturer l&apos;exercice {confirmRole.annee} et basculer vers {currentYear}</strong>{" "}
+                    (recommandé) — le prochain paiement ouvrira le rôle #1 ({currentYear}).
+                  </span>
+                </label>
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="tps-close-mode"
+                    checked={!cloturerExercice}
+                    onChange={() => setCloturerExercice(false)}
+                    className="mt-0.5 accent-indigo-600"
+                  />
+                  <span>
+                    <strong>Continuer sur {confirmRole.annee}</strong> — ouvre immédiatement le rôle #{confirmRole.numero_role + 1} ({confirmRole.annee}).
+                  </span>
+                </label>
+              </div>
+            )}
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => setConfirmCommune(null)}
+                onClick={() => setConfirmRole(null)}
                 className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-50 transition"
               >
                 Annuler
@@ -372,7 +435,11 @@ export default function TpsRolesTable() {
                 disabled={isClosing}
                 className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold shadow-sm transition"
               >
-                {isClosing ? "Clôture en cours..." : "Confirmer la clôture"}
+                {isClosing
+                  ? "Clôture en cours..."
+                  : confirmRole.annee < currentYear && cloturerExercice
+                    ? `Clôturer et passer à ${currentYear}`
+                    : "Confirmer la clôture"}
               </button>
             </div>
           </div>

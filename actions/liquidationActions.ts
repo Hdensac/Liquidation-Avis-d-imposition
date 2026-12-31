@@ -83,6 +83,9 @@ async function findActiveRole(commune?: string) {
     .from("roles")
     .select("id, numero_role, commune, annee, status")
     .eq("status", "ACTIF")
+    // Option A : conserver le rôle actif le plus ancien (même d'une année antérieure)
+    // tant qu'il n'est pas clôturé manuellement.
+    .order("annee", { ascending: true })
     .order("created_at", { ascending: true })
     .limit(1);
 
@@ -593,18 +596,27 @@ export async function validatePayment(liquidationId: string) {
   return result;
 }
 
-/** Close active role for a commune and create next role */
-export async function closeActiveRole(commune: string) {
+/** Close active role (targeted by roleId when provided) and optionally switch fiscal year */
+export async function closeActiveRole(
+  commune: string,
+  roleId?: string,
+  cloturerExercice = false
+) {
   const supabase = await createClient();
   const { error, data: result } = await supabase.rpc("cloturer_role_actif", {
     p_commune: commune,
+    p_role_id: roleId ?? null,
+    p_cloturer_exercice: cloturerExercice,
   });
   if (error) throw error;
 
   // Log de l'action
   await logAction("CLOTURE_ROLE_ACTIF", {
     commune: commune,
-    nouveau_numero_role: result?.nouveau_numero_role,
+    role_id: roleId ?? result?.role_cloture_id ?? null,
+    annee: result?.annee ?? null,
+    exercice_cloture: Boolean(result?.exercice_cloture),
+    nouveau_numero_role: result?.nouveau_numero_role ?? null,
   });
 
   revalidateTag("admin-stats");

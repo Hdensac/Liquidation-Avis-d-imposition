@@ -40,15 +40,20 @@ function StatusBadge({ status }: { status: "ACTIF" | "CLOTURE" }) {
 
 function ConfirmCloseModal({
   role,
+  currentYear,
   onConfirm,
   onCancel,
   loading,
 }: {
   role: RoleSummary;
-  onConfirm: () => void;
+  currentYear: number;
+  onConfirm: (cloturerExercice: boolean) => void;
   onCancel: () => void;
   loading: boolean;
 }) {
+  const isPreviousYear = role.annee < currentYear;
+  const [cloturerExercice, setCloturerExercice] = useState(isPreviousYear);
+
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/40 z-50">
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-md w-full mx-4 p-6">
@@ -57,7 +62,7 @@ function ConfirmCloseModal({
             <AlertTriangle size={20} className="text-red-600 dark:text-red-400" />
           </div>
           <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">
-            Clôture du Rôle #{role.numero_role}
+            Clôture du Rôle #{role.numero_role} ({role.annee})
           </h2>
         </div>
         <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">
@@ -67,9 +72,45 @@ function ConfirmCloseModal({
         <ul className="text-sm text-gray-600 dark:text-gray-300 mb-4 list-disc list-inside space-y-1">
           <li>{role.nb_recouvrements} avis de recouvrement enregistrés</li>
           <li>Dernier article : #{role.dernier_article}</li>
-          <li>Un nouveau Rôle #{role.numero_role + 1} sera créé automatiquement</li>
+          {!isPreviousYear && (
+            <li>Un nouveau Rôle #{role.numero_role + 1} ({role.annee}) sera créé automatiquement</li>
+          )}
           <li className="text-red-500 font-medium">Cette action est irréversible</li>
         </ul>
+
+        {isPreviousYear && (
+          <div className="mb-4 space-y-2 rounded-xl border border-amber-200 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-900/20 p-3 text-xs">
+            <p className="font-semibold text-amber-900 dark:text-amber-200">
+              Que faire après la clôture de ce rôle {role.annee} ?
+            </p>
+            <label className="flex items-start gap-2 cursor-pointer text-gray-800 dark:text-gray-200">
+              <input
+                type="radio"
+                name="tfu-close-mode"
+                checked={cloturerExercice}
+                onChange={() => setCloturerExercice(true)}
+                className="mt-0.5 accent-indigo-600"
+              />
+              <span>
+                <strong>Clôturer l&apos;exercice {role.annee} et basculer vers {currentYear}</strong>{" "}
+                (recommandé) — le prochain paiement ouvrira le rôle #1 ({currentYear}).
+              </span>
+            </label>
+            <label className="flex items-start gap-2 cursor-pointer text-gray-800 dark:text-gray-200">
+              <input
+                type="radio"
+                name="tfu-close-mode"
+                checked={!cloturerExercice}
+                onChange={() => setCloturerExercice(false)}
+                className="mt-0.5 accent-indigo-600"
+              />
+              <span>
+                <strong>Continuer sur {role.annee}</strong> — ouvre immédiatement le rôle #{role.numero_role + 1} ({role.annee}).
+              </span>
+            </label>
+          </div>
+        )}
+
         <div className="flex justify-end gap-3">
           <button
             onClick={onCancel}
@@ -79,12 +120,12 @@ function ConfirmCloseModal({
             Annuler
           </button>
           <button
-            onClick={onConfirm}
+            onClick={() => onConfirm(isPreviousYear ? cloturerExercice : false)}
             disabled={loading}
             className="px-4 py-2 text-sm rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium transition flex items-center gap-2"
           >
             {loading && <RefreshCw size={13} className="animate-spin" />}
-            Confirmer la clôture
+            {isPreviousYear && cloturerExercice ? `Clôturer et passer à ${currentYear}` : "Confirmer la clôture"}
           </button>
         </div>
       </div>
@@ -93,6 +134,7 @@ function ConfirmCloseModal({
 }
 
 export default function TfuRolesTable() {
+  const currentYear = new Date().getFullYear();
   const [roles, setRoles] = useState<RoleSummary[]>([]);
   const [pageLoading, setPageLoading] = useState(true);
   const [closeTarget, setCloseTarget] = useState<RoleSummary | null>(null);
@@ -129,13 +171,22 @@ export default function TfuRolesTable() {
 
   const load = () => setRefreshKey((k) => k + 1);
 
-  const handleConfirmClose = async () => {
+  const handleConfirmClose = async (cloturerExercice: boolean) => {
     if (!closeTarget) return;
     setCloseLoading(true);
     try {
-      const result = await closeActiveRole(closeTarget.commune);
-      const newNum = (result as { numero_role?: number })?.numero_role ?? closeTarget.numero_role + 1;
-      toast.success("Rôle #" + closeTarget.numero_role + " clôturé. Nouveau rôle actif : #" + newNum);
+      const result = await closeActiveRole(closeTarget.commune, closeTarget.id, cloturerExercice) as {
+        exercice_cloture?: boolean;
+        nouveau_numero_role?: number | null;
+      };
+      if (result?.exercice_cloture) {
+        toast.success(
+          `Rôle #${closeTarget.numero_role} (${closeTarget.annee}) clôturé. Le prochain paiement ouvrira automatiquement un rôle ${currentYear}.`
+        );
+      } else {
+        const newNum = result?.nouveau_numero_role ?? closeTarget.numero_role + 1;
+        toast.success(`Rôle #${closeTarget.numero_role} (${closeTarget.annee}) clôturé. Nouveau rôle actif : #${newNum} (${closeTarget.annee})`);
+      }
       setCloseTarget(null);
       load();
     } catch {
@@ -176,6 +227,7 @@ export default function TfuRolesTable() {
   const totalDroits = roles.reduce((s, r) => s + r.total_droits, 0);
   const totalAvis = roles.reduce((s, r) => s + r.nb_recouvrements, 0);
   const nbActifs = roles.filter((r) => r.status === "ACTIF").length;
+  const oldActiveRoles = roles.filter((r) => r.status === "ACTIF" && r.annee < currentYear);
 
   return (
     <div className="space-y-6">
@@ -200,6 +252,18 @@ export default function TfuRolesTable() {
           />
         </button>
       </div>
+
+      {oldActiveRoles.length > 0 && (
+        <div className="rounded-2xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-900/20 px-4 py-3 text-sm text-amber-950 dark:text-amber-100 flex items-start gap-3">
+          <AlertTriangle size={18} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <p className="leading-snug">
+            <strong>
+              {oldActiveRoles.length} rôle{oldActiveRoles.length > 1 ? "s" : ""} d&apos;exercice antérieur encore actif{oldActiveRoles.length > 1 ? "s" : ""} :
+            </strong>{" "}
+            les validations de paiement continuent d&apos;alimenter {oldActiveRoles.length > 1 ? "ces rôles" : "ce rôle"} tant que vous ne {oldActiveRoles.length > 1 ? "les clôturez" : "le clôturez"} pas pour basculer vers {currentYear}.
+          </p>
+        </div>
+      )}
 
       {/* STATS CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -447,6 +511,7 @@ export default function TfuRolesTable() {
       {closeTarget && (
         <ConfirmCloseModal
           role={closeTarget}
+          currentYear={currentYear}
           onConfirm={handleConfirmClose}
           onCancel={() => setCloseTarget(null)}
           loading={closeLoading}
